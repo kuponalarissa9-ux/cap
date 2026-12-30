@@ -273,18 +273,18 @@ function demarchesFor(toCode, dateISO) {
     return {
       demarchesDate: dj, demarchesBanner: "sources compagnie et autorités RDC",
       list: [
-        { name: "Formulaire santé RDC", desc: "À remplir en ligne avant le départ et à présenter à l'arrivée.", state: "todo", chip: chipDate, action: "Ouvrir" },
-        { name: "Conditions d'entrée en RDC", desc: "Relues pour ce voyage : visa, santé, documents à présenter à l'arrivée.", state: "todo", chip: "À vérifier", action: "Relire" },
-        { name: "Documents à préparer", desc: "Billet, passeport, formulaire santé : tout au même endroit.", state: "later", chip: "À vérifier · la veille du départ", action: "Voir" }
+        { name: "Santé — fièvre jaune", desc: "Le carnet de vaccination contre la fièvre jaune est contrôlé à l'arrivée de chaque vol à Kinshasa. Emportez l'original, avec le passeport.", state: "todo", chip: chipDate, action: "Relire", link: "https://www.diplomatie.gouv.fr/fr/information-par-pays/republique-democratique-du-congo/conseils-aux-voyageurs-entree-sejour", linkLabel: "Conseils officiels (France Diplomatie)" },
+        { name: "Conditions d'entrée en RDC", desc: "Relues pour ce voyage : visa, santé, documents à présenter à l'arrivée.", state: "todo", chip: "À vérifier", action: "Relire", link: "https://www.diplomatie.gouv.fr/fr/information-par-pays/republique-democratique-du-congo/conseils-aux-voyageurs-entree-sejour", linkLabel: "Conseils officiels (France Diplomatie)" },
+        { name: "Documents à préparer", desc: "Billet, passeport, carnet de vaccination : tout au même endroit, dans le coffre du séjour.", state: "later", chip: "À vérifier · la veille du départ", action: "Voir" }
       ]
     };
   }
   return {
     demarchesDate: dj, demarchesBanner: "sources compagnie et autorités du pays de destination",
     list: [
-      { name: "Formulaire santé du pays d'arrivée", desc: "À vérifier et remplir en ligne avant le départ, si le pays le demande.", state: "todo", chip: chipDate, action: "Ouvrir" },
+      { name: "Santé et documents d'entrée", desc: "Vaccins et documents exigés par le pays d'arrivée : à vérifier pour ce voyage avant le départ.", state: "todo", chip: chipDate, action: "Relire" },
       { name: "Conditions d'entrée", desc: "Visa, santé, documents à présenter à l'arrivée : à relire pour ce voyage.", state: "todo", chip: "À vérifier", action: "Relire" },
-      { name: "Documents à préparer", desc: "Billet, passeport, formulaires : tout au même endroit.", state: "later", chip: "À vérifier · la veille du départ", action: "Voir" }
+      { name: "Documents à préparer", desc: "Billet, passeport, formulaires : tout au même endroit, dans le coffre du séjour.", state: "later", chip: "À vérifier · la veille du départ", action: "Voir" }
     ]
   };
 }
