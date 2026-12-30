@@ -1,7 +1,10 @@
 /* CAP — données préchargées.
-   Contenu repris des maquettes validées le 28 déc. 2026 (note de conception) :
-   les détails du jour J (porte, comptoir) et les prix d'activités y sont
-   indiqués comme exemples de démonstration, à brancher sur les données réelles. */
+   Horaires des vols : horaires programmés RÉELS lus chez FlightAware
+   (voir data/vols.json, régénéré par refresh_vols.py ; l'application lit
+   ce fichier au démarrage et affiche sa source et son horodatage).
+   Les valeurs ci-dessous sont le repli si le fichier ne peut pas être lu.
+   Porte et comptoir d'enregistrement ne sont pas connus à l'avance :
+   ils sont affichés « à confirmer », jamais inventés. */
 
 const FRESH_COMPAGNIE = "Source : compagnie · mis à jour le 28 déc. 2026";
 const FRESH_ADRESSES = "Adresses vérifiées · mis à jour le 28 déc. 2026";
@@ -10,7 +13,10 @@ const TRIPS = [
   {
     id: "laini-johari",
     featured: true,
-    countdown: "● Dans 6 jours",
+    countdown: "● Dans 4 jours",
+    dateISO: "2027-01-03",
+    faIdent: "ET98",
+    faDate: "2027-01-03",
     travelers: "Laïni & Johari",
     subtitle: "Retour à Kinshasa · 2 voyageurs",
     status: "Billet confirmé",
@@ -22,25 +28,25 @@ const TRIPS = [
     demarchesDate: "3 janvier",
     demarchesBanner: "sources compagnie et autorités RDC · mis à jour le 28 déc. 2026",
     meta: ["Dim. 3 janv. 2027", "Arrivée lun. 4 janv.", "Billet Ethiopian"],
-    freshness: "Horaires vérifiés · Source : compagnie · mis à jour le 28 déc. 2026",
+    freshness: "Source : FlightAware · horaires programmés",
     destination: "Kinshasa",
     jourJ: {
       eyebrow: "Jour J · Dimanche 3 janvier 2027",
       title: "Laïni & Johari partent",
-      alert: "<b>Changement de porte :</b> l'embarquement se fera <b>porte B7</b> (au lieu de B5). Pensez-y en arrivant à l'aéroport.",
+      alert: null,
       flightName: "Vol ET 98 · Air Congo",
-      status: "À l'heure",
+      status: "Programmé",
       legFrom: { code: "BRU", city: "Bruxelles", time: "20h30" },
-      legTo: { code: "CDG", city: "Paris", time: "22h35" },
-      legMidTop: "2h05 de vol",
-      legMidBottom: "Terminal 1",
-      meta: ["Embarquement 19h50", "Porte B7", "Enregistrement comptoir 42"],
-      freshness: "Source : compagnie · mis à jour le 28 déc. 2026 à 14h12",
+      legTo: { code: "CDG", city: "Paris", time: "21h30" },
+      legMidTop: "1h00 de vol",
+      legMidBottom: "Boeing 787-9",
+      meta: ["Départ 20h30", "Arrivée CDG 21h30", "Redécollage 23h00"],
+      freshness: "Source : FlightAware · horaires programmés",
       escale: {
         title: "L'escale à Paris, en simple",
         steps: [
-          { time: "22h35", text: "Arrivée à Paris CDG, terminal 2E" },
-          { note: "Escale de <b>1h30</b>. Vous restez dans le terminal : suivez les panneaux « Correspondances ». Vos bagages suivent jusqu'à Kinshasa." },
+          { time: "21h30", text: "Arrivée à Paris CDG" },
+          { note: "Escale de <b>1h30</b>. Redécollage à <b>23h00</b>. Vous restez dans le terminal : suivez les panneaux « Correspondances ». Vos bagages suivent jusqu'à Kinshasa." },
           { time: "6h10", text: "Arrivée à Kinshasa (lun. 4 janv.)" }
         ]
       },
@@ -48,9 +54,9 @@ const TRIPS = [
         flight: "ET 98 · Air Congo",
         date: "Dim. 3 janv. 2027",
         from: "BRU · 20h30",
-        to: "CDG · 22h35",
-        gate: "B7",
-        boarding: "19h50",
+        to: "CDG · 21h30",
+        gate: "À confirmer",
+        boarding: "À confirmer",
         passengers: "Laïni & Johari"
       }
     },
@@ -64,6 +70,9 @@ const TRIPS = [
   {
     id: "kahasha",
     featured: false,
+    dateISO: "2027-01-18",
+    faIdent: "SN357",
+    faDate: "2027-01-18",
     travelers: "M. Kahasha Ntumwa",
     subtitle: "Bruxelles → Kinshasa · 1 voyageur",
     status: "Billet confirmé",
@@ -75,7 +84,7 @@ const TRIPS = [
     demarchesDate: "18 janvier",
     demarchesBanner: "sources compagnie et autorités RDC · mis à jour le 28 déc. 2026",
     meta: ["Lun. 18 janv. 2027", "1 voyageur"],
-    freshness: "Horaires vérifiés · Source : compagnie · mis à jour le 28 déc. 2026",
+    freshness: "Source : FlightAware · horaires programmés",
     destination: "Kinshasa",
     jourJ: null,
     demarches: [
@@ -144,28 +153,4 @@ const SEJOUR = {
     ],
     freshness: FRESH_ADRESSES
   }
-};
-
-/* ---- Réservation d'exemple lue par l'ajout (photo / référence / e-mail) ----
-   La lecture automatique est SIMULÉE dans ce prototype : quelle que soit la
-   voie choisie, elle « retrouve » cette réservation d'exemple. */
-const SAMPLE_BOOKING = {
-  ref: "WDTDOS",
-  travelers: "Larissa Kupona",
-  subtitle: "Paris → Kinshasa · 1 voyageuse",
-  status: "Billet confirmé",
-  from: { code: "CDG", city: "Paris", time: "21h45" },
-  to: { code: "FIH", city: "Kinshasa", time: "13h25" },
-  flightLine: "ET 729 · Ethiopian Airlines",
-  legNote: "escale Addis-Abeba 1h15",
-  dateLabel: "Sam. 24 janv. 2027",
-  demarchesDate: "24 janvier",
-  demarchesBanner: "sources compagnie et autorités RDC",
-  meta: ["Sam. 24 janv. 2027", "Arrivée dim. 25 janv.", "Réf. WDTDOS"],
-  destination: "Kinshasa",
-  demarches: [
-    { name: "Formulaire santé RDC", desc: "À remplir en ligne avant le départ et à présenter à l'arrivée.", state: "todo", chip: "À faire · avant le 24 janv.", action: "Ouvrir" },
-    { name: "Conditions d'entrée en RDC", desc: "Relues pour ce voyage : visa, santé, documents à présenter à l'arrivée.", state: "done", chip: "Vérifié", action: "Relire" },
-    { name: "Documents à préparer", desc: "Billet, passeport, formulaire santé : tout au même endroit.", state: "later", chip: "À vérifier · la veille du départ", action: "Voir" }
-  ]
 };

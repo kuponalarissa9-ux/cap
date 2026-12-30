@@ -1,7 +1,9 @@
-/* CAP — prototype.
-   Application statique mono-page : écrans repris des maquettes validées,
-   navigation par onglets, ajout de vol par photo / référence / e-mail
-   (lecture simulée, voir data.js), données gardées sur l'appareil. */
+/* CAP — application statique mono-page : écrans repris des maquettes
+   validées, navigation par onglets, statuts de vol réels lus dans
+   data/vols.json (généré depuis FlightAware), ajout de vol réel par
+   photo du billet (OCR dans le navigateur), référence + vol + date
+   (enrichi par les données FlightAware) ou texte d'e-mail collé
+   (extraction des champs). Données gardées sur l'appareil. */
 
 "use strict";
 
@@ -108,7 +110,7 @@ function viewVoyages() {
     if (t.featured) {
       return `<div class="card gold-border" style="padding:14px 18px">
         <div style="display:flex;justify-content:space-between;align-items:center">
-          <span class="chip gold">${esc(t.countdown)}</span>
+          <span class="chip gold">${esc(countdownLabel(t))}</span>
           <span class="chip ok">${esc(t.status)}</span>
         </div>
         <div style="font-size:18px;font-weight:800;color:var(--ink);margin-top:11px">${esc(t.travelers)}</div>
@@ -161,13 +163,13 @@ function viewAjout() {
       </button>
       <button class="card add-card" data-go="ajout-reference">
         <span class="add-icon soft">${ICONS.ticketGold}</span>
-        <span><span class="add-title">Coller ma référence</span>
-        <span class="add-desc" style="display:block">La référence de réservation, par exemple <b style="color:var(--ink)">WDTDOS</b>. Nous retrouvons tout le voyage.</span></span>
+        <span><span class="add-title">Retrouver par ma référence</span>
+        <span class="add-desc" style="display:block">Votre référence de réservation, le numéro de vol et la date : nous retrouvons le vol et son statut dans les données des compagnies.</span></span>
       </button>
       <button class="card add-card" data-go="ajout-email">
         <span class="add-icon soft">${ICONS.mailGold}</span>
-        <span><span class="add-title">Transférer mon e-mail</span>
-        <span class="add-desc" style="display:block">Transférez l'e-mail de confirmation de la compagnie : le vol apparaît tout seul.</span></span>
+        <span><span class="add-title">Coller mon e-mail</span>
+        <span class="add-desc" style="display:block">Collez le texte de l'e-mail de confirmation de la compagnie : le vol apparaît tout seul.</span></span>
       </button>
       <div class="note-green">${ICONS.check}<div>Horaires, escales, cartes d'embarquement et alertes de changement sont ajoutés <b>automatiquement</b>.</div></div>
       <div class="manual-link">Un doute ? <button data-go="ajout-manuel">Saisir mon vol à la main</button></div>
@@ -186,37 +188,51 @@ function viewAjoutPhoto() {
       </label>
       <input type="file" id="photoInput" accept="image/*" capture="environment" hidden>
       <div id="photoZone"></div>
-      <div class="note-green">${ICONS.check}<div>Vos photos restent sur votre téléphone : seule la lecture du billet est utilisée.</div></div>
+      <div class="note-green">${ICONS.check}<div>Votre photo reste sur votre téléphone : la lecture du billet se fait dans l'application, rien n'est envoyé.</div></div>
     </div>
   </div>`;
 }
 
 function viewAjoutReference() {
   return `<div class="screen">
-    ${headerHTML("Ajouter un vol", "Coller ma référence", "La référence de réservation se trouve sur votre billet et dans l'e-mail de la compagnie.", true)}
+    ${headerHTML("Ajouter un vol", "Retrouver par ma référence", "La référence se trouve sur votre billet et dans l'e-mail de la compagnie. Avec le numéro de vol et la date, nous retrouvons le vol et son statut.", true)}
     <div class="content" style="gap:16px;padding-top:14px">
       <div class="field">
         <label for="refInput">Référence de réservation</label>
-        <input id="refInput" type="text" placeholder="Par exemple WDTDOS" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+        <input id="refInput" type="text" placeholder="6 lettres et chiffres" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+      </div>
+      <div class="form-row" style="display:flex;gap:12px">
+        <div class="field" style="flex:1">
+          <label for="refFlight">N° de vol</label>
+          <input id="refFlight" type="text" placeholder="Par exemple SN 357" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase">
+        </div>
+        <div class="field" style="flex:1">
+          <label for="refDate">Date du départ</label>
+          <input id="refDate" type="date">
+        </div>
+      </div>
+      <div class="field">
+        <label for="refName">Nom du voyageur (si vous le connaissez)</label>
+        <input id="refName" type="text" placeholder="Par exemple M. Kahasha Ntumwa" autocomplete="off">
       </div>
       <div id="refError"></div>
       <button class="btn gold" id="refBtn">Retrouver mon voyage</button>
-      <div class="note-green">${ICONS.check}<div>Nous retrouvons le vol, les horaires et les escales attachés à cette référence.</div></div>
+      <div class="note-green">${ICONS.check}<div>Une référence seule ne peut pas être interrogée : les compagnies ne donnent pas accès à leurs réservations. Le numéro de vol et la date permettent de retrouver le vol dans les données récupérées.</div></div>
     </div>
   </div>`;
 }
 
 function viewAjoutEmail() {
   return `<div class="screen">
-    ${headerHTML("Ajouter un vol", "Transférer mon e-mail", "Transférez l'e-mail de confirmation de la compagnie, puis touchez le bouton : le vol apparaît tout seul.", true)}
+    ${headerHTML("Ajouter un vol", "Coller mon e-mail", "CAP ne lit pas votre boîte mail. Copiez le texte de l'e-mail de confirmation de la compagnie et collez-le ici : nous en extrayons le vol, les horaires et les escales.", true)}
     <div class="content" style="gap:16px;padding-top:14px">
       <div class="field">
-        <label for="mailText">Ou collez le contenu de l'e-mail ici</label>
-        <textarea id="mailText" placeholder="Collez ici l'e-mail de confirmation de la compagnie…"></textarea>
+        <label for="mailText">Texte de l'e-mail de confirmation</label>
+        <textarea id="mailText" placeholder="Collez ici le texte de l'e-mail de confirmation de la compagnie…"></textarea>
       </div>
       <div id="mailError"></div>
-      <button class="btn gold" id="mailBtn">J'ai transféré mon e-mail · retrouver mon voyage</button>
-      <div class="note-green">${ICONS.check}<div>Horaires, escales, cartes d'embarquement et alertes de changement sont ajoutés <b>automatiquement</b>.</div></div>
+      <button class="btn gold" id="mailBtn">Retrouver mon voyage</button>
+      <div class="note-green">${ICONS.check}<div>Le texte reste sur votre téléphone : l'extraction se fait dans l'application, rien n'est envoyé.</div></div>
     </div>
   </div>`;
 }
@@ -253,8 +269,8 @@ function viewLecture() {
     <div class="content"><div class="reading">
       ${pendingPhotoURL ? `<img class="photo-preview" src="${pendingPhotoURL}" alt="Photo de votre billet">` : ""}
       <div class="spinner" role="status" aria-label="Lecture en cours"></div>
-      <div style="font-size:15.5px;font-weight:700;color:var(--ink)">Nous lisons le vol, les horaires et les escales…</div>
-      <div style="font-size:13.5px;color:var(--mut)">Cela prend quelques secondes.</div>
+      <div id="lectureMsg" style="font-size:15.5px;font-weight:700;color:var(--ink)">Nous lisons le vol, les horaires et les escales…</div>
+      <div style="font-size:13.5px;color:var(--mut)">Cela peut prendre quelques secondes, la lecture se fait sur votre téléphone.</div>
     </div></div>
   </div>`;
 }
@@ -278,7 +294,7 @@ function viewAjoutLu() {
         <div style="font-size:13.5px;color:var(--mut)">${esc(t.subtitle)}</div>
         ${routeHTML(t, 26)}
         <div class="meta">${t.meta.map(m => `<span>${esc(m)}</span>`).join("")}</div>
-        <div class="fresh" style="margin-top:10px">Source : votre billet · ajouté le ${todayFr()}</div>
+        <div class="fresh" style="margin-top:10px">${esc(t.freshness)}</div>
       </div>
       ${already
         ? `<button class="btn primary" data-follow="${esc(t.id)}">Suivre ce voyage</button>
@@ -289,21 +305,166 @@ function viewAjoutLu() {
   </div>`;
 }
 
-function startReading(trip) {
-  pendingTrip = trip;
-  location.hash = "#/lecture";
-  setTimeout(() => {
-    if (location.hash.replace("#/", "") === "lecture") location.hash = "#/ajout-lu";
-  }, 1500);
+/* ============================================================
+   Données de vol réelles — data/vols.json (généré depuis
+   FlightAware par refresh_vols.py). L'application affiche la
+   source et l'horodatage de la récupération ; pour un vol
+   futur, le statut est « programmé », jamais un faux direct.
+   ============================================================ */
+let VOLS = null;
+function volsFlight(identIata, dateISO) {
+  if (!VOLS || !identIata || !dateISO) return null;
+  return VOLS.flights.find(f => f.ident_iata === identIata && f.date === dateISO) || null;
 }
-function makeSampleTrip() {
-  return Object.assign({}, SAMPLE_BOOKING, {
+function faFreshness() {
+  return VOLS ? "Source : FlightAware · données récupérées le " + VOLS.generated_at_label
+              : "Source : FlightAware · horaires programmés";
+}
+function applyVols() {
+  if (!VOLS) return;
+  TRIPS.forEach(t => {
+    if (!t.faIdent) return;
+    const f = volsFlight(t.faIdent, t.faDate);
+    if (!f) return;
+    t.fa = f;
+    const first = f.legs[0], last = f.legs[f.legs.length - 1];
+    t.from.time = first.dep;
+    t.to.time = last.arr;
+    t.freshness = faFreshness() + " · Statut : " + f.status_label.toLowerCase();
+    if (t.jourJ) {
+      const j = t.jourJ;
+      j.status = f.status_label;
+      j.legFrom.time = first.dep;
+      j.legTo.time = first.arr;
+      j.freshness = faFreshness();
+      if (j.boardingPass) {
+        j.boardingPass.from = j.legFrom.code + " · " + first.dep;
+        j.boardingPass.to = j.legTo.code + " · " + first.arr;
+      }
+    }
+  });
+}
+function loadVols() {
+  fetch("data/vols.json", { cache: "no-cache" })
+    .then(r => (r.ok ? r.json() : null))
+    .then(d => { if (d && d.flights) { VOLS = d; applyVols(); render(); } })
+    .catch(() => { /* repli : les horaires intégrés, eux-mêmes lus chez FlightAware */ });
+}
+function countdownLabel(t) {
+  if (!t.dateISO) return t.countdown || "";
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const d = new Date(t.dateISO + "T00:00:00");
+  const days = Math.round((d - today) / 86400000);
+  if (days < 0) return "Départ passé";
+  if (days === 0) return "● Aujourd'hui";
+  if (days === 1) return "● Demain";
+  return "● Dans " + days + " jours";
+}
+function enrichWithVols(trip, identIata, dateISO) {
+  const f = volsFlight(identIata, dateISO);
+  if (!f) return;
+  trip.fa = f;
+  trip.freshness += " · Statut FlightAware : " + f.status_label.toLowerCase() +
+    " (données récupérées le " + VOLS.generated_at_label + ")";
+}
+
+/* ============================================================
+   Lecture réelle : OCR de la photo (Tesseract, dans le
+   navigateur, fichiers locaux) et extraction des champs
+   (voir parse.js) pour la photo comme pour l'e-mail collé.
+   ============================================================ */
+function startReading() { location.hash = "#/lecture"; }
+function finishReading(trip) {
+  pendingTrip = trip;
+  location.hash = "#/ajout-lu";
+}
+function setLectureMsg(txt) {
+  const el = document.getElementById("lectureMsg");
+  if (el) el.textContent = txt;
+}
+let tesseractLoading = null;
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  if (!tesseractLoading) {
+    tesseractLoading = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "vendor/tesseract/tesseract.min.js";
+      s.onload = resolve;
+      s.onerror = () => reject(new Error("la bibliothèque de lecture n'a pas pu être chargée"));
+      document.head.appendChild(s);
+    });
+  }
+  return tesseractLoading;
+}
+async function ocrImage(file) {
+  await loadTesseract();
+  const worker = await Tesseract.createWorker(["fra", "eng"], 1, {
+    workerPath: "vendor/tesseract/worker.min.js",
+    corePath: "vendor/tesseract",
+    langPath: "vendor/tessdata",
+    gzip: true,
+    logger: m => {
+      if (m.status === "recognizing text") {
+        setLectureMsg("Nous lisons le vol, les horaires et les escales… " + Math.round(m.progress * 100) + " %");
+      }
+    }
+  });
+  try {
+    const { data } = await worker.recognize(file);
+    return data.text;
+  } finally {
+    try { await worker.terminate(); } catch (e) {}
+  }
+}
+function handleParsedText(text, source) {
+  const parsed = parseBookingText(text);
+  if (!parsed.ok) { showParseError(source, parsed.missing); return; }
+  const trip = buildTripFromParsed(parsed, source);
+  enrichWithVols(trip, parsed.flightIata, parsed.dateISO);
+  finishReading(trip);
+}
+function showParseError(source, missing) {
+  location.hash = source === "photo" ? "#/ajout-photo" : "#/ajout-email";
+  const list = missing.map(x => esc(x)).join(", ");
+  setTimeout(() => openSheet(`${sheetHead("Lecture incomplète")}
+    <p style="font-size:14.5px;line-height:1.6;margin-top:10px">Nous n'avons pas réussi à lire ${list}.</p>
+    <p style="font-size:14.5px;line-height:1.6">Si c'est une photo, reprenez-la bien à plat et en pleine lumière. Vous pouvez aussi saisir le vol à la main : tout ce qui compte, ce sont le numéro de vol, les aéroports et la date.</p>
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:16px">
+      <button class="btn gold" onclick="closeSheet()">Réessayer</button>
+      <button class="btn ghost" onclick="closeSheet();location.hash='#/ajout-manuel'">Saisir mon vol à la main</button>
+    </div>`), 60);
+}
+
+/* Voyage construit depuis un vol retrouvé chez FlightAware
+   (voie référence : référence + n° de vol + date). */
+function buildTripFromVols(f, ref, travelerName) {
+  const first = f.legs[0], last = f.legs[f.legs.length - 1];
+  const dem = demarchesFor(last.to.code, f.date);
+  const display = f.ident_iata.replace(/^([A-Z0-9]{2})(\d+)$/, "$1 $2");
+  const mid = f.legs.length > 1 ? f.legs[0].to.code : null;
+  const meta = [dateLabelFr(f.date), "Réf. " + ref];
+  if (f.aircraft) meta.push("Avion " + f.aircraft);
+  return {
     id: "ajoute-" + Date.now(),
     featured: false,
-    countdown: null,
+    travelers: travelerName || "Voyageur",
+    subtitle: first.from.city + " → " + last.to.city + " · retrouvé par référence",
+    status: "Billet confirmé",
+    from: { code: first.from.code, city: first.from.city, time: first.dep },
+    to: { code: last.to.code, city: last.to.city, time: last.arr },
+    flightLine: display + " · " + f.marketing,
+    legNote: mid ? "escale " + mid : "vol direct",
+    dateLabel: dateLabelFr(f.date),
+    dateISO: f.date,
+    demarchesDate: dem.demarchesDate,
+    demarchesBanner: dem.demarchesBanner,
+    meta,
+    freshness: faFreshness() + " · Statut : " + f.status_label.toLowerCase(),
+    destination: last.to.city,
     jourJ: null,
-    freshness: "Source : votre billet · ajouté le " + todayFr()
-  });
+    fa: f,
+    demarches: dem.list
+  };
 }
 
 /* ============================================================
@@ -610,33 +771,57 @@ function bindView(name, param) {
 
   if (name === "ajout-photo") {
     const input = document.getElementById("photoInput");
-    input.addEventListener("change", () => {
+    input.addEventListener("change", async () => {
       const f = input.files && input.files[0];
-      if (f) {
-        if (pendingPhotoURL) URL.revokeObjectURL(pendingPhotoURL);
-        pendingPhotoURL = URL.createObjectURL(f);
+      if (!f) return;
+      if (pendingPhotoURL) URL.revokeObjectURL(pendingPhotoURL);
+      pendingPhotoURL = URL.createObjectURL(f);
+      startReading();
+      try {
+        const text = await ocrImage(f);
+        handleParsedText(text, "photo");
+      } catch (e) {
+        showParseError("photo", ["la lecture de l'image (" + (e && e.message ? e.message : "erreur inconnue") + ")"]);
       }
-      startReading(makeSampleTrip());
     });
   }
   if (name === "ajout-reference") {
     const btn = document.getElementById("refBtn");
     btn.addEventListener("click", () => {
-      const v = document.getElementById("refInput").value.trim();
-      if (v.length < 4) {
-        document.getElementById("refError").innerHTML =
-          '<div class="error-msg">Cette référence semble trop courte. Vérifiez les lettres sur votre billet, par exemple WDTDOS.</div>';
+      const err = document.getElementById("refError");
+      const fail = msg => { err.innerHTML = '<div class="error-msg">' + msg + "</div>"; };
+      const ref = document.getElementById("refInput").value.trim().toUpperCase();
+      const flightRaw = document.getElementById("refFlight").value.trim().toUpperCase().replace(/[\s-]/g, "");
+      const date = document.getElementById("refDate").value;
+      const nameVal = document.getElementById("refName").value.trim();
+      if (ref.length < 5) { fail("Cette référence semble trop courte : elle compte 6 lettres et chiffres sur votre billet."); return; }
+      const fm = flightRaw.match(/^([A-Z]{2}|[A-Z][0-9]|[0-9][A-Z])(\d{1,4})$/);
+      if (!fm || !AIRLINES[fm[1]]) { fail("Numéro de vol non reconnu. Écrivez-le comme sur le billet, par exemple SN 357 ou ET 98."); return; }
+      if (!date) { fail("Choisissez la date du départ, elle est nécessaire pour retrouver le vol."); return; }
+      const ident = fm[1] + fm[2];
+      const f = volsFlight(ident, date);
+      if (!f) {
+        fail("Le vol " + esc(ident) + " du " + esc(dateLabelFr(date)) + " ne figure pas dans les données FlightAware récupérées" +
+          (VOLS ? " le " + esc(VOLS.generated_at_label) : "") +
+          ". Une référence seule ne peut pas être interrogée auprès des compagnies. Vous pouvez saisir les horaires à la main ci-dessous.");
         return;
       }
       pendingPhotoURL = null;
-      startReading(makeSampleTrip());
+      finishReading(buildTripFromVols(f, ref, nameVal));
     });
   }
   if (name === "ajout-email") {
     const btn = document.getElementById("mailBtn");
     btn.addEventListener("click", () => {
+      const text = document.getElementById("mailText").value;
+      if (!text.trim()) {
+        document.getElementById("mailError").innerHTML =
+          '<div class="error-msg">Collez d\'abord le texte de l\'e-mail de confirmation de la compagnie.</div>';
+        return;
+      }
       pendingPhotoURL = null;
-      startReading(makeSampleTrip());
+      startReading();
+      setTimeout(() => handleParsedText(text, "email"), 500);
     });
   }
   if (name === "ajout-manuel") {
@@ -737,3 +922,4 @@ function bindView(name, param) {
 $tabs.forEach(b => b.addEventListener("click", () => { location.hash = "#/" + b.dataset.nav; }));
 window.addEventListener("hashchange", render);
 render();
+loadVols();
