@@ -48,8 +48,31 @@
 </div>
 <div class="toast" id="toast" hidden></div>
 
+<!-- Assistant CAP : point d'entrée unique et permanent, présent sur
+     chaque écran, comme l'assistant spécialiste intégré d'une grande
+     application (modèle : l'IA finance de Revolut, transposée au voyage). -->
+<button id="assistantFab" aria-label="Ouvrir l'assistant CAP, spécialiste voyage">
+  <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg>
+  Assistant
+</button>
+<input type="file" id="docInput" accept="image/*,.pdf" hidden>
+
 <script src="js/data.js"></script>
 <script src="js/parse.js"></script>
 <script src="js/app.js"></script>
+<script>
+  /* Hors ligne réel : le service worker met en cache l'application et
+     les données de vol ; les documents du coffre vivent en plus dans
+     IndexedDB. CAP reste donc ouvrable et utile sans réseau. */
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").catch(function () {});
+  }
+  document.getElementById("assistantFab").addEventListener("click", function () { openAssistant(); });
+  document.getElementById("docInput").addEventListener("change", function () {
+    var f = this.files && this.files[0];
+    this.value = "";
+    if (f && window.__capDocCtx) handleDocFile(f, window.__capDocCtx.tripId, window.__capDocCtx.viaChat);
+  });
+</script>
 </body>
 </html>
