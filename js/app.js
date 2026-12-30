@@ -49,6 +49,10 @@ function todayFr() {
 function esc(s) {
   return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 }
+/* Itinéraire direct vers la destination, dans Apple Plans (jamais une recherche). */
+function appleDirections(dest) {
+  return "https://maps.apple.com/?daddr=" + encodeURIComponent(dest);
+}
 function toast(msg) {
   const t = document.getElementById("toast");
   t.textContent = msg; t.hidden = false;
@@ -675,7 +679,7 @@ function viewDestination() {
   </div>`;
 }
 function activitySheet(a) {
-  const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(a.name + " Kinshasa");
+  const maps = appleDirections(a.name + " Kinshasa");
   let mainBtn = "";
   if (a.action.type === "book") {
     mainBtn = `<a class="btn gold" href="${esc(a.action.url)}" target="_blank" rel="noopener">${esc(a.action.label)}</a>`;
@@ -972,7 +976,7 @@ function bindView(name, param) {
       }));
     $view.querySelectorAll("[data-maps]").forEach(el =>
       el.addEventListener("click", () => {
-        window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(el.dataset.maps), "_blank");
+        window.open(appleDirections(el.dataset.maps), "_blank");
       }));
   }
   if (name === "sejour") {
@@ -990,7 +994,7 @@ function bindView(name, param) {
     bindSejourBlocks();
     $view.querySelectorAll("[data-maps]").forEach(el =>
       el.addEventListener("click", () => {
-        window.open("https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(el.dataset.maps), "_blank");
+        window.open(appleDirections(el.dataset.maps), "_blank");
       }));
   }
   if (name === "demarches") {
